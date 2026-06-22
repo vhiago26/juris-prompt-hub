@@ -54,7 +54,7 @@ docker compose config
 git clone <repo> juris-prompt-hub
 cd juris-prompt-hub
 cp .env.example .env
-# edite ADMIN_WRITE_TOKEN e demais variaveis
+# edite ADMIN_WRITE_TOKEN obrigatoriamente e demais variaveis
 mkdir -p data/drafts data/imports data/snapshots
 cp data/library.v4.json data/library.json
 docker compose up -d --build
@@ -64,8 +64,8 @@ No proxy reverso, aponte o dominio para o servico `web` na porta `80` ou para `l
 
 ## Administracao
 
-Rotas de escrita da API exigem o header `x-admin-token` quando `ADMIN_WRITE_TOKEN` esta configurado. A interface `/admin` permite salvar rascunho, comparar texto antigo/novo, criar snapshot e importar JSON validado.
+Rotas de escrita da API exigem `ADMIN_WRITE_TOKEN` em producao. Envie o token pelo header `x-admin-token` ou `Authorization: Bearer <token>`. Sem esse token configurado, a API falha fechada para escrita em producao. A interface `/admin` permite salvar rascunho, comparar texto antigo/novo, descartar rascunho, criar snapshot e importar JSON validado.
 
 ## Seguranca
 
-A tela `Auditar minuta` opera em memoria do navegador. O conteudo colado nao e enviado para a API e nao e salvo em `localStorage`. `localStorage` e usado somente para tema, favoritos e checklists.
+A tela `Auditar minuta` opera em memoria do navegador. O conteudo colado nao e enviado para a API e nao e salvo em `localStorage`. `localStorage` e usado somente para tema, favoritos e checklists. Importacoes JSON invalidas retornam erro de schema sem gravar arquivo em `data/imports`.

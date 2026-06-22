@@ -1,8 +1,23 @@
 import { createHash, randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { join, resolve, sep } from "node:path";
 import { countBlocks, validateLibrary } from "./library.js";
 import type { DraftChange, ImportCandidate, ImportComparison, PromptLibrary, SnapshotResult } from "./types.js";
+
+const DRAFT_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const EDITABLE_CHAPTER_METADATA = new Set([
+  "title",
+  "module",
+  "tag",
+  "desc",
+  "riskLabel",
+  "riskKey",
+  "tags",
+  "revision",
+  "area",
+  "actType",
+  "order"
+]);
 
 export function checksum(value: unknown): string {
   const text = typeof value === "string" ? value : stableJson(value);
@@ -67,7 +82,7 @@ export function approveDraft(dataDir: string, library: PromptLibrary, draftId: s
       updatedAt: new Date().toISOString()
     };
   } else {
-    Object.assign(chapter, draft.newValue, {
+    Object.assign(chapter, sanitizeChapterMetadata(draft.newValue), {
       revision: {
         version: chapter.revision?.version ?? updated.version,
         status: "approved",
@@ -80,12 +95,14 @@ export function approveDraft(dataDir: string, library: PromptLibrary, draftId: s
   if (!validation.valid) throw new Error(validation.errors.join("; "));
 
   const approvedDraft: DraftChange = { ...draft, status: "approved" };
-  writeFileSync(join(dataDir, "drafts", `${draft.id}.json`), stableJson(approvedDraft), "utf8");
+  writeFileSync(getDraftPath(dataDir, draft.id), stableJson(approvedDraft), "utf8");
   return updated;
 }
 
 export function readDraft(dataDir: string, draftId: string): DraftChange {
-  return JSON.parse(readFileSync(join(dataDir, "drafts", `${draftId}.json`), "utf8")) as DraftChange;
+  const path = getDraftPath(dataDir, draftId);
+  if (!existsSync(path)) throw new Error("Rascunho nao encontrado");
+  return JSON.parse(readFileSync(path, "utf8")) as DraftChange;
 }
 
 export function listDrafts(dataDir: string): DraftChange[] {
@@ -95,6 +112,13 @@ export function listDrafts(dataDir: string): DraftChange[] {
     .filter((file) => file.endsWith(".json"))
     .map((file) => JSON.parse(readFileSync(join(draftsDir, file), "utf8")) as DraftChange)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export function discardDraft(dataDir: string, draftId: string): boolean {
+  const path = getDraftPath(dataDir, draftId);
+  if (!existsSync(path)) return false;
+  unlinkSync(path);
+  return true;
 }
 
 export function createSnapshot(dataDir: string, library: PromptLibrary, now = new Date()): SnapshotResult {
@@ -133,8 +157,6 @@ export function importLibraryCandidate(
   const validation = validateLibrary(candidate);
   const id = randomUUID();
   const createdAt = new Date().toISOString();
-  const importsDir = join(dataDir, "imports");
-  ensureDir(importsDir);
 
   const result: ImportCandidate = {
     id,
@@ -146,6 +168,10 @@ export function importLibraryCandidate(
     comparison: validation.valid ? compareLibraries(currentLibrary, candidate as PromptLibrary) : undefined
   };
 
+  if (!validation.valid) return result;
+
+  const importsDir = join(dataDir, "imports");
+  ensureDir(importsDir);
   writeFileSync(join(importsDir, `${id}.json`), stableJson({ result, candidate }), "utf8");
   return result;
 }
@@ -183,6 +209,29 @@ function ensureDir(path: string): void {
   mkdirSync(path, { recursive: true });
 }
 
+function getDraftPath(dataDir: string, draftId: string): string {
+  if (!DRAFT_ID_PATTERN.test(draftId)) {
+    throw new Error("Id de rascunho invalido");
+  }
+
+  const draftsDir = resolve(dataDir, "drafts");
+  const draftPath = resolve(draftsDir, `${draftId}.json`);
+  if (draftPath !== draftsDir && !draftPath.startsWith(`${draftsDir}${sep}`)) {
+    throw new Error("Id de rascunho invalido");
+  }
+  return draftPath;
+}
+
+function sanitizeChapterMetadata(value: unknown): Record<string, unknown> {
+  if (!isRecord(value)) throw new Error("Metadados de capitulo invalidos");
+  for (const key of Object.keys(value)) {
+    if (!EDITABLE_CHAPTER_METADATA.has(key)) {
+      throw new Error(`Campo proibido em metadados de capitulo: ${key}`);
+    }
+  }
+  return value;
+}
+
 function formatTimestamp(date: Date): string {
   return date.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "").replace("T", "_");
 }
@@ -190,4 +239,8 @@ function formatTimestamp(date: Date): string {
 function omitChapterBlocks(chapter: PromptLibrary["chapters"][number]): Omit<PromptLibrary["chapters"][number], "blocks"> {
   const { blocks: _blocks, ...metadata } = chapter;
   return metadata;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

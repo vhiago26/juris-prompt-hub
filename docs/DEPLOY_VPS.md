@@ -47,7 +47,7 @@ O Codex deve criar `docker-compose.yml` com serviços:
 git clone <repo> juris-prompt-hub
 cd juris-prompt-hub
 cp .env.example .env
-# editar .env
+# editar .env e definir ADMIN_WRITE_TOKEN obrigatoriamente
 mkdir -p data/drafts data/imports data/snapshots
 cp data/library.v4.json data/library.json
 docker compose up -d --build
@@ -143,4 +143,4 @@ docker compose up -d --build
 
 O container `web` serve o build React por Nginx e encaminha `/api/*` para `api:4174`. O container `api` usa `DATA_DIR=/data` e o volume `./data:/data`.
 
-Rotas de escrita exigem `x-admin-token` quando `ADMIN_WRITE_TOKEN` estiver configurado no `.env`.
+Rotas de escrita exigem `ADMIN_WRITE_TOKEN` em producao. Envie o token por `x-admin-token` ou `Authorization: Bearer <token>`. Se `ADMIN_WRITE_TOKEN` estiver ausente em producao, a API rejeita escrita em vez de liberar alteracoes.

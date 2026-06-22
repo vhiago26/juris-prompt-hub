@@ -140,10 +140,11 @@ Preferir backup por script local na VPS, sem enviar a serviços externos nesta f
 
 - API sem `x-powered-by` e com `X-Robots-Tag` e `X-Content-Type-Options`.
 - Nginx do container web com `noindex`, `DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy` e CSP inicial.
-- Rotas de escrita protegidas por `ADMIN_WRITE_TOKEN` via header `x-admin-token`.
+- Rotas de escrita protegidas por `ADMIN_WRITE_TOKEN` via header `x-admin-token` ou `Authorization: Bearer <token>`.
+- Em producao, ausencia de `ADMIN_WRITE_TOKEN` faz a API falhar fechada para escrita.
 - Tela de auditoria sem chamada de API e sem escrita em `localStorage`.
 - `localStorage` restrito a tema, favoritos e checklists.
-- Importacao de JSON validada por schema antes de persistir candidato.
+- Importacao de JSON validada por schema antes de persistir candidato; JSON invalido nao cria arquivo em `data/imports`.
 - Snapshot manual gera `library.json` e `snapshot_report.md`.
 
 Permanece fora de escopo: banco de dados, login proprio, upload de autos, IA externa e integracoes com PJe, WhatsApp, Google Drive ou n8n.

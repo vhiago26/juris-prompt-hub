@@ -4,6 +4,7 @@ import {
   checksum,
   createDraft,
   createSnapshot,
+  discardDraft,
   importLibraryCandidate,
   listDrafts,
   readDraft,
@@ -67,7 +68,7 @@ export function createServer(options: ServerOptions): Express {
     try {
       res.json(readDraft(options.dataDir, req.params.id));
     } catch (error) {
-      next(error);
+      handleDraftError(error, res, next);
     }
   });
 
@@ -88,12 +89,18 @@ export function createServer(options: ServerOptions): Express {
       writeLibrary(options.dataDir, updated);
       res.json(updated);
     } catch (error) {
-      next(error);
+      handleDraftError(error, res, next);
     }
   });
 
-  app.delete("/api/drafts/:id", requireAdmin(options), (_req, res) => {
-    res.status(204).end();
+  app.delete("/api/drafts/:id", requireAdmin(options), (req, res, next) => {
+    try {
+      const discarded = discardDraft(options.dataDir, req.params.id);
+      if (!discarded) return res.status(404).json({ error: "Rascunho nao encontrado" });
+      return res.status(204).end();
+    } catch (error) {
+      return handleDraftError(error, res, next);
+    }
   });
 
   app.post("/api/snapshots", requireAdmin(options), (_req, res, next) => {
@@ -125,10 +132,28 @@ export function createServer(options: ServerOptions): Express {
 
 function requireAdmin(options: ServerOptions) {
   return (req: Request, res: Response, next: NextFunction) => {
-    if (!options.adminWriteToken) return next();
-    if (req.header("x-admin-token") === options.adminWriteToken) return next();
+    if (!options.adminWriteToken) {
+      if (process.env.NODE_ENV === "production") {
+        return res.status(503).json({ error: "ADMIN_WRITE_TOKEN obrigatorio para escrita em producao" });
+      }
+      return next();
+    }
+
+    const authorization = req.header("authorization") ?? "";
+    const bearerToken = authorization.toLowerCase().startsWith("bearer ") ? authorization.slice(7) : "";
+    if (req.header("x-admin-token") === options.adminWriteToken || bearerToken === options.adminWriteToken) return next();
     return res.status(403).json({ error: "Acesso de escrita restrito ao admin" });
   };
+}
+
+function handleDraftError(error: unknown, res: Response, next: NextFunction) {
+  if (error instanceof Error && /id de rascunho invalido/i.test(error.message)) {
+    return res.status(400).json({ error: error.message });
+  }
+  if (error instanceof Error && /rascunho nao encontrado/i.test(error.message)) {
+    return res.status(404).json({ error: error.message });
+  }
+  return next(error);
 }
 
 export function assertLibrary(value: unknown): PromptLibrary {
