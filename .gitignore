@@ -1,0 +1,6 @@
+﻿*.zip
+_docs_temp/
+node_modules/
+dist/
+.env
+.env.local
