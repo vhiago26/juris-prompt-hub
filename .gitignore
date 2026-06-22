@@ -1,6 +1,14 @@
-﻿*.zip
-_docs_temp/
 node_modules/
 dist/
+.tools/
 .env
 .env.local
+apps/*/dist/
+packages/*/dist/
+data/drafts/*
+data/imports/*
+data/snapshots/*
+!data/drafts/.gitkeep
+!data/imports/.gitkeep
+!data/snapshots/.gitkeep
+npm-debug.log*

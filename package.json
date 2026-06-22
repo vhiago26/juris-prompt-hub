@@ -1,0 +1,33 @@
+{
+  "name": "juris-prompt-hub",
+  "version": "4.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run build -w @jurisprompt/core && concurrently \"npm run dev -w @jurisprompt/api\" \"npm run dev -w @jurisprompt/web\"",
+    "lint": "npm run build -w @jurisprompt/core && npm run typecheck -w @jurisprompt/api && npm run typecheck -w @jurisprompt/web",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "build": "npm run build -w @jurisprompt/core && npm run build -w @jurisprompt/api && npm run build -w @jurisprompt/web"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^6.4.8",
+    "@testing-library/react": "^16.0.1",
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.5.4",
+    "@types/supertest": "^6.0.2",
+    "@vitejs/plugin-react": "^4.3.1",
+    "concurrently": "^8.2.2",
+    "jsdom": "^25.0.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "supertest": "^7.0.0",
+    "typescript": "^5.5.4",
+    "vite": "^5.4.2",
+    "vitest": "^2.0.5"
+  }
+}
