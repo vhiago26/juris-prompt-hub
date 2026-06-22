@@ -119,3 +119,28 @@ tar -czf jurisprompt_data_$(date +%Y%m%d_%H%M%S).tar.gz data/
 
 Executar manualmente antes de alterações relevantes.
 
+
+## 10. Implementacao v4.1 neste repositorio
+
+Arquivos de deploy criados:
+
+```text
+Dockerfile.api
+Dockerfile.web
+docker-compose.yml
+.env.example
+apps/web/nginx.conf
+```
+
+Fluxo real:
+
+```bash
+cp .env.example .env
+mkdir -p data/drafts data/imports data/snapshots
+cp data/library.v4.json data/library.json
+docker compose up -d --build
+```
+
+O container `web` serve o build React por Nginx e encaminha `/api/*` para `api:4174`. O container `api` usa `DATA_DIR=/data` e o volume `./data:/data`.
+
+Rotas de escrita exigem `x-admin-token` quando `ADMIN_WRITE_TOKEN` estiver configurado no `.env`.

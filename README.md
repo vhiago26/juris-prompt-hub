@@ -1,40 +1,71 @@
-# JurisPrompt Hub v4.1 — Pacote para Codex
+# JurisPrompt Hub v4.1
 
-Este pacote contém a documentação base para desenvolver o JurisPrompt Hub v4.1 via Codex.
+Plataforma privada para consulta, montagem, auditoria e governanca de prompts juridicos a partir de `data/library.v4.json`.
 
-## Conteúdo
+## Escopo
 
-```text
-data/
-  library.v4.json
-  CHECKSUM_SHA256.txt
+- React/Vite/TypeScript em `apps/web`.
+- Micro API Express/TypeScript em `apps/api`.
+- Nucleo compartilhado em `packages/core`.
+- Persistencia apenas em arquivos JSON/Markdown sob `data/`.
+- Cloudflare Access como protecao externa.
 
-docs/
-  DECISIONS.md
-  PRD.md
-  SPEC.md
-  ARCHITECTURE.md
-  DATA_MODEL.md
-  SECURITY.md
-  ROADMAP.md
-  AGENTS.md
-  DEPLOY_VPS.md
-  CODEX_MASTER_PROMPT.md
-  RELATORIO_RAIZ_E_NOVA_ESTRUTURA_v4.md
+Nao ha banco de dados, login proprio, PJe, WhatsApp, Google Drive, n8n, API de IA, upload de autos reais ou historico de uso.
+
+## Fonte oficial
+
+- Biblioteca inicial: `data/library.v4.json`
+- Copia operacional: `data/library.json`
+- Checksum esperado da base v4: `2d02da24de497bb547848c1f41cc774fd2bca3f8570c90b219f5ea1acc141be5`
+- Conteudo esperado: 26 capitulos e 228 blocos.
+
+## Rodar localmente
+
+```bash
+npm install
+npm run dev
 ```
 
-## Base editorial
+Com Node portatil neste workspace Windows:
 
-- Versão: 4.0
-- Capítulos: 26
-- Blocos: 228
-- SHA-256: `2d02da24de497bb547848c1f41cc774fd2bca3f8570c90b219f5ea1acc141be5`
+```powershell
+$env:Path = "$(Resolve-Path .\.tools\node);$env:Path"
+.\.tools\node\npm.cmd install
+.\.tools\node\npm.cmd run dev
+```
 
-## Uso recomendado
+Servicos locais:
 
-1. Criar repositório `juris-prompt-hub`.
-2. Copiar este pacote para a raiz do projeto.
-3. Enviar ao Codex o conteúdo de `docs/CODEX_MASTER_PROMPT.md`.
-4. Manter `data/library.v4.json` como fonte inicial.
-5. Não implementar recursos marcados como fora de escopo.
+- Web: `http://localhost:5173`
+- API: `http://localhost:4174/api/health`
 
+## Validacao
+
+```bash
+npm run lint
+npm test
+npm run build
+docker compose config
+```
+
+## Deploy Docker/VPS
+
+```bash
+git clone <repo> juris-prompt-hub
+cd juris-prompt-hub
+cp .env.example .env
+# edite ADMIN_WRITE_TOKEN e demais variaveis
+mkdir -p data/drafts data/imports data/snapshots
+cp data/library.v4.json data/library.json
+docker compose up -d --build
+```
+
+No proxy reverso, aponte o dominio para o servico `web` na porta `80` ou para `localhost:8080` se publicar a porta do Compose.
+
+## Administracao
+
+Rotas de escrita da API exigem o header `x-admin-token` quando `ADMIN_WRITE_TOKEN` esta configurado. A interface `/admin` permite salvar rascunho, comparar texto antigo/novo, criar snapshot e importar JSON validado.
+
+## Seguranca
+
+A tela `Auditar minuta` opera em memoria do navegador. O conteudo colado nao e enviado para a API e nao e salvo em `localStorage`. `localStorage` e usado somente para tema, favoritos e checklists.

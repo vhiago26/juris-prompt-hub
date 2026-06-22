@@ -133,3 +133,19 @@ O projeto só estará concluído quando:
 - não há recursos proibidos implementados;
 - deploy VPS está documentado.
 
+
+## 5. Superficie implementada
+
+- `packages/core`: tipos, schema, busca, builder, modo minimo, modo seguro externo, exportacao Markdown, rascunhos, importacao e snapshots.
+- `apps/api`: Express com leitura da biblioteca, checksum, validacao, rascunhos, aprovacao, importacao e snapshot.
+- `apps/web`: dashboard, biblioteca, pagina de capitulo, montador, auditoria, admin, tema claro/escuro e command palette.
+- `data/library.json`: copia operacional da biblioteca v4 oficial.
+
+Comandos de validacao esperados:
+
+```bash
+npm run lint
+npm test
+npm run build
+docker compose config
+```
